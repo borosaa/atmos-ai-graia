@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,4 +28,13 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
+
+## Atmos AI architecture
+
+- Keep provider calls and credentials in `src/lib/weather.server.ts`; `src/lib/atmos.functions.ts` only declares validated server functions, because the user chose integrated TanStack server logic over a separate Express process.
+- Keep forecast/date/score calculations in `src/lib/weather.ts` and quest calculations in `src/lib/quest.ts` as pure tested functions; AI never owns numerical or calendar decisions.
+- Use only OpenWeatherMap and Groq externally. Do not add a database, accounts, chatbot, Docker, maps, paid APIs, or server-backed personal data.
+- Personal persistence uses versioned `atmos:v1` localStorage keys through `src/lib/storage.ts`; accepted quests and completed history must remain separate from AI caches.
+- Initial recommendations use one Groq request; only explicit Surprise Me regeneration may request a standalone replacement quest.
