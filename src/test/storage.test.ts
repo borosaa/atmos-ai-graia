@@ -18,6 +18,17 @@ describe("local storage recovery", () => {
     expect(localStore.preferences()).toEqual(defaultPreferences);
   });
 
+  it("defaults to English and remembers the selected language", () => {
+    expect(localStore.language()).toBe("en");
+    localStore.saveLanguage("hr");
+    expect(localStore.language()).toBe("hr");
+  });
+
+  it("rejects an unsupported saved language", () => {
+    window.localStorage.setItem(STORAGE_KEYS.language, JSON.stringify("de"));
+    expect(localStore.language()).toBe("en");
+  });
+
   it("keeps accepted quest data separate from quest history", () => {
     expect(STORAGE_KEYS.accepted).not.toBe(STORAGE_KEYS.history);
     expect(localStore.history()).toEqual([]);

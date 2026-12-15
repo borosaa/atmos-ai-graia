@@ -38,3 +38,4 @@ use the editor.
 - Use only OpenWeatherMap and Groq externally. Do not add a database, accounts, chatbot, Docker, maps, paid APIs, or server-backed personal data.
 - Personal persistence uses versioned `atmos:v1` localStorage keys through `src/lib/storage.ts`; accepted quests and completed history must remain separate from AI caches.
 - Initial recommendations use one Groq request; only explicit Surprise Me regeneration may request a standalone replacement quest.
+- Centralize UI translations and language state in `src/lib/i18n.tsx`; English is the default, while weather and Groq requests and their caches must include the selected language so localized content never mixes.

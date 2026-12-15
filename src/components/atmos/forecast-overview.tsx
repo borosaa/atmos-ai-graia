@@ -2,6 +2,7 @@ import type { ForecastDay } from "@/lib/atmos";
 import { formatForecastDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { WeatherIcon } from "./weather-icon";
+import { interpolate, useI18n } from "@/lib/i18n";
 
 export function ForecastOverview({
   days,
@@ -12,16 +13,17 @@ export function ForecastOverview({
   selectedDate: string;
   onSelect: (date: string) => void;
 }) {
+  const { language, t } = useI18n();
   return (
     <section aria-labelledby="forecast-title" className="glass-card p-5 sm:p-6">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <p className="section-kicker">Available forecast days</p>
+          <p className="section-kicker">{t.forecast.kicker}</p>
           <h2 id="forecast-title" className="mt-1.5 text-lg font-medium tracking-tight">
-            A little foresight goes a long way.
+            {t.forecast.title}
           </h2>
         </div>
-        <p className="hidden text-xs text-muted-foreground sm:block">Rolling three-hour forecast</p>
+        <p className="hidden text-xs text-muted-foreground sm:block">{t.forecast.rolling}</p>
       </div>
       <div className="thin-scroll -mx-1 mt-5 flex snap-x gap-2 overflow-x-auto px-1 pb-2">
         {days.map((day) => {
@@ -40,10 +42,10 @@ export function ForecastOverview({
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="text-sm font-medium">
-                    {formatForecastDate(day.date, { weekday: "short" })}
+                    {formatForecastDate(day.date, { weekday: "short" }, language)}
                   </p>
                   <p className="mt-0.5 text-[11px] text-muted-foreground">
-                    {formatForecastDate(day.date, { month: "short", day: "numeric" })}
+                    {formatForecastDate(day.date, { month: "short", day: "numeric" }, language)}
                   </p>
                 </div>
                 <WeatherIcon icon={day.icon} className="size-6 text-primary" />
@@ -56,10 +58,12 @@ export function ForecastOverview({
                 {day.condition}
               </p>
               <div className="mt-3 flex items-center justify-between text-[10px] text-muted-foreground">
-                <span>Rain {day.maxPrecipitation === null ? "—" : `${day.maxPrecipitation}%`}</span>
-                {day.partial && (
-                  <span title="This local day has fewer than eight available samples">Partial</span>
-                )}
+                <span>
+                  {interpolate(t.forecast.rain, {
+                    value: day.maxPrecipitation === null ? "—" : `${day.maxPrecipitation}%`,
+                  })}
+                </span>
+                {day.partial && <span title={t.forecast.partialTitle}>{t.forecast.partial}</span>}
               </div>
             </button>
           );

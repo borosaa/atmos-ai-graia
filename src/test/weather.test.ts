@@ -53,6 +53,14 @@ describe("forecast normalization", () => {
     expect(result.daily.coverageLabel).toContain("3 available samples");
   });
 
+  it("selects the first available day when today has no remaining samples", () => {
+    const start = Date.UTC(2026, 11, 16, 0) / 1000;
+    const payload = { city: { timezone: 0 }, list: [sample(start)] };
+    const lateNow = Date.UTC(2026, 11, 15, 22);
+    const result = normalizeForecast(payload, location, "neutral", undefined, lateNow);
+    expect(result.selectedDate).toBe("2026-12-16");
+  });
+
   it("selects the future interval nearest local midday", () => {
     const start = Date.UTC(2026, 11, 16, 8) / 1000;
     const payload = {
@@ -61,6 +69,33 @@ describe("forecast normalization", () => {
     };
     const result = normalizeForecast(payload, location, "neutral", "2026-12-16", now);
     expect(result.daily.representative.localTime).toBe("11:00");
+  });
+
+  it("localizes Croatian labels without changing numerical scores", () => {
+    const start = Date.UTC(2026, 11, 15, 11) / 1000;
+    const payload = { city: { timezone: 0 }, list: [sample(start)] };
+    const english = normalizeForecast(payload, location, "neutral", "2026-12-15", now);
+    const croatianPayload = {
+      city: { timezone: 0 },
+      list: [
+        sample(start, {
+          weather: [{ id: 802, main: "Clouds", description: "blaga naoblaka", icon: "03d" }],
+        }),
+      ],
+    };
+    const croatian = normalizeForecast(
+      croatianPayload,
+      location,
+      "neutral",
+      "2026-12-15",
+      now,
+      new Date(now).toISOString(),
+      "hr",
+    );
+    expect(croatian.daily.coverageLabel).toContain("broj dostupnih uzoraka: 1");
+    expect(croatian.outdoorScore.factors[0]).toContain("Prosječna");
+    expect(croatian.days[0]?.condition).toBe("blaga naoblaka");
+    expect(croatian.outdoorScore.score).toBe(english.outdoorScore.score);
   });
 
   it("rejects a date outside the rolling forecast horizon", () => {

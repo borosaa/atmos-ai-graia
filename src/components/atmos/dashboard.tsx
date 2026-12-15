@@ -9,7 +9,8 @@ import type {
   SideQuest,
   WeatherResponse,
 } from "@/lib/atmos";
-import { dayStorageKey, profileLabels } from "@/lib/atmos";
+import { dayStorageKey } from "@/lib/atmos";
+import { interpolate, useI18n } from "@/lib/i18n";
 import { formatFetchedAt, formatForecastDate } from "@/lib/format";
 import { CitySearch } from "./city-search";
 import { WeatherHero } from "./weather-hero";
@@ -58,6 +59,7 @@ interface DashboardProps {
 }
 
 export function Dashboard(props: DashboardProps) {
+  const { language, t } = useI18n();
   const { weather, recommendations, preferences } = props;
   const key = dayStorageKey(weather.location.id, weather.selectedDate);
   const accepted = props.acceptedQuests[key];
@@ -73,13 +75,13 @@ export function Dashboard(props: DashboardProps) {
   return (
     <main className="mx-auto w-full max-w-[1440px] px-3 pb-10 sm:px-6 lg:px-8">
       <section
-        aria-label="Forecast controls"
+        aria-label={t.dashboard.controlsAria}
         className="glass-card mb-4 grid gap-3 p-3 lg:grid-cols-[minmax(260px,1fr)_auto_auto_auto] lg:items-center"
       >
         <CitySearch onSelect={props.onSelectLocation} />
         <div className="relative">
           <label htmlFor="forecast-date" className="sr-only">
-            Forecast date
+            {t.dashboard.dateLabel}
           </label>
           <CalendarDays className="pointer-events-none absolute left-3.5 top-3 size-4 text-muted-foreground" />
           <select
@@ -90,8 +92,12 @@ export function Dashboard(props: DashboardProps) {
           >
             {weather.days.map((day) => (
               <option key={day.date} value={day.date}>
-                {formatForecastDate(day.date, { weekday: "short", month: "short", day: "numeric" })}
-                {day.partial ? " · partial" : ""}
+                {formatForecastDate(
+                  day.date,
+                  { weekday: "short", month: "short", day: "numeric" },
+                  language,
+                )}
+                {day.partial ? ` · ${t.dashboard.partial}` : ""}
               </option>
             ))}
           </select>
@@ -104,9 +110,11 @@ export function Dashboard(props: DashboardProps) {
         >
           <SlidersHorizontal className="size-4 text-primary" />
           <span>
-            <span className="block font-medium">{profileLabels[preferences.profile].title}</span>
+            <span className="block font-medium">
+              {t.labels.profiles[preferences.profile].title}
+            </span>
             <span className="block text-[10px] text-muted-foreground">
-              {preferences.interests.length} interests selected
+              {interpolate(t.dashboard.interestsSelected, { count: preferences.interests.length })}
             </span>
           </span>
         </button>
@@ -116,7 +124,7 @@ export function Dashboard(props: DashboardProps) {
           disabled={props.weatherLoading}
           onClick={props.onRefresh}
         >
-          <RefreshCw className={props.weatherLoading ? "animate-spin" : ""} /> Refresh
+          <RefreshCw className={props.weatherLoading ? "animate-spin" : ""} /> {t.dashboard.refresh}
         </Button>
       </section>
       <div className="mb-4 flex items-center gap-2 px-2 text-xs text-muted-foreground">
@@ -126,7 +134,7 @@ export function Dashboard(props: DashboardProps) {
           {weather.location.region ? `, ${weather.location.region}` : ""}
         </span>
         <span>·</span>
-        <span>Destination-local forecast</span>
+        <span>{t.dashboard.localForecast}</span>
       </div>
 
       {props.weatherError && (
@@ -134,8 +142,10 @@ export function Dashboard(props: DashboardProps) {
           role="alert"
           className="mb-4 rounded-2xl border border-sunlight/20 bg-sunlight/5 px-4 py-3 text-xs leading-5 text-sunlight"
         >
-          Refresh failed. Showing the last available forecast fetched at{" "}
-          {formatFetchedAt(weather.fetchedAt)}; it may be stale. {props.weatherError}
+          {interpolate(t.dashboard.refreshFailed, {
+            time: formatFetchedAt(weather.fetchedAt, language),
+            error: props.weatherError,
+          })}
         </p>
       )}
       <div className="space-y-4">
@@ -179,7 +189,7 @@ export function Dashboard(props: DashboardProps) {
               <InsightsLoading />
             ) : (
               <InsightsError
-                message="Outfit recommendations will return with the AI service."
+                message={t.dashboard.outfitUnavailable}
                 onRetry={props.onRetryRecommendations}
               />
             )}
@@ -196,7 +206,7 @@ export function Dashboard(props: DashboardProps) {
               <InsightsLoading />
             ) : (
               <InsightsError
-                message="Your forecast and chart remain available while the planner is unavailable."
+                message={t.dashboard.plannerUnavailable}
                 onRetry={props.onRetryRecommendations}
               />
             )}
@@ -226,13 +236,13 @@ export function Dashboard(props: DashboardProps) {
       </div>
       <footer className="flex flex-col gap-3 px-2 py-8 text-[11px] leading-5 text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
         <p>
-          Powered by OpenWeatherMap <span className="mx-1">·</span> Personalized by Groq AI{" "}
-          <span className="mx-1">·</span> Fetched {formatFetchedAt(weather.fetchedAt)}
+          {t.dashboard.poweredBy} <span className="mx-1">·</span> {t.dashboard.personalizedBy}{" "}
+          <span className="mx-1">·</span>{" "}
+          {interpolate(t.dashboard.fetched, {
+            time: formatFetchedAt(weather.fetchedAt, language),
+          })}
         </p>
-        <p className="max-w-xl">
-          AI suggestions are practical ideas, not safety advice. Check official local warnings when
-          conditions are hazardous.
-        </p>
+        <p className="max-w-xl">{t.dashboard.disclaimer}</p>
       </footer>
     </main>
   );

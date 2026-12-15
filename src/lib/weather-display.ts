@@ -7,9 +7,11 @@ export function weatherTheme(weatherId: number, isNight: boolean) {
   return "clouds";
 }
 
-export function countryName(code: string) {
+import type { Language } from "./atmos";
+
+export function countryName(code: string, language: Language = "en") {
   try {
-    return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code;
+    return new Intl.DisplayNames([language], { type: "region" }).of(code) ?? code;
   } catch {
     return code;
   }

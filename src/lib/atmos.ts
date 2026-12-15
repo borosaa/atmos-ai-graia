@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+export const languageSchema = z.enum(["en", "hr"]);
+export type Language = z.infer<typeof languageSchema>;
+
 export const profileSchema = z.enum([
   "everyday",
   "athlete",
@@ -60,6 +63,7 @@ export const weatherInputSchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional(),
   sensitivity: sensitivitySchema.default("neutral"),
+  language: languageSchema.default("en"),
 });
 export type WeatherInput = z.infer<typeof weatherInputSchema>;
 
@@ -273,26 +277,3 @@ export type AcceptedQuestState = Record<string, AcceptedQuest>;
 export function dayStorageKey(locationId: string, date: string) {
   return `${locationId}:${date}`;
 }
-
-export const profileLabels: Record<Profile, { title: string; description: string }> = {
-  everyday: { title: "Everyday Explorer", description: "Practical plans and small discoveries" },
-  athlete: { title: "Athlete", description: "Training, movement and recovery" },
-  traveler: { title: "Traveler", description: "Sightseeing and flexible exploring" },
-  professional: { title: "Professional", description: "Commutes, office layers and lunch breaks" },
-  creative: { title: "Cozy & Creative", description: "Making, noticing and slowing down" },
-};
-
-export const interestLabels: Record<Interest, string> = {
-  fitness: "Fitness",
-  nature: "Nature",
-  photography: "Photography",
-  creativity: "Creativity",
-  food: "Food & coffee",
-  reading: "Reading",
-  music: "Music",
-  mindfulness: "Mindfulness",
-  social: "Social activities",
-  exploring: "Exploring new places",
-  cooking: "Cooking",
-  learning: "Learning new things",
-};

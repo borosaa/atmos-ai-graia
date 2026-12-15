@@ -11,17 +11,19 @@ import {
 } from "recharts";
 import type { ForecastInterval } from "@/lib/atmos";
 import { cn } from "@/lib/utils";
+import { interpolate, useI18n } from "@/lib/i18n";
 
 type ChartMode = "temperature" | "feelsLike" | "rain" | "wind";
-const modes: Array<{ id: ChartMode; label: string; unit: string }> = [
-  { id: "temperature", label: "Temperature", unit: "°C" },
-  { id: "feelsLike", label: "Feels like", unit: "°C" },
-  { id: "rain", label: "Rain chance", unit: "%" },
-  { id: "wind", label: "Wind", unit: " km/h" },
-];
 
 export function WeatherChart({ intervals }: { intervals: ForecastInterval[] }) {
   const [mode, setMode] = useState<ChartMode>("temperature");
+  const { t } = useI18n();
+  const modes: Array<{ id: ChartMode; label: string; unit: string }> = [
+    { id: "temperature", label: t.chart.temperature, unit: "°C" },
+    { id: "feelsLike", label: t.chart.feelsLike, unit: "°C" },
+    { id: "rain", label: t.chart.rain, unit: "%" },
+    { id: "wind", label: t.chart.wind, unit: " km/h" },
+  ];
   const selected = modes.find((item) => item.id === mode) ?? modes[0]!;
   const data = intervals.map((interval) => ({
     time: interval.localTime,
@@ -34,14 +36,14 @@ export function WeatherChart({ intervals }: { intervals: ForecastInterval[] }) {
     <section className="glass-card p-5 sm:p-6" aria-labelledby="chart-title">
       <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <div>
-          <p className="section-kicker">Three-hour detail</p>
+          <p className="section-kicker">{t.chart.kicker}</p>
           <h2 id="chart-title" className="mt-1.5 text-lg font-medium tracking-tight">
-            Watch the day change.
+            {t.chart.title}
           </h2>
         </div>
         <div
           className="thin-scroll flex gap-1 overflow-x-auto rounded-xl bg-secondary/55 p-1"
-          aria-label="Chart measurement"
+          aria-label={t.chart.aria}
         >
           {modes.map((item) => (
             <button
@@ -95,7 +97,7 @@ export function WeatherChart({ intervals }: { intervals: ForecastInterval[] }) {
                 fontSize: "12px",
               }}
               formatter={(value) => [`${String(value)}${selected.unit}`, selected.label]}
-              labelFormatter={(label) => `${String(label)} local time`}
+              labelFormatter={(label) => interpolate(t.chart.localTime, { time: String(label) })}
             />
             <Area
               type="monotone"
@@ -121,18 +123,21 @@ export function WeatherChart({ intervals }: { intervals: ForecastInterval[] }) {
         </ResponsiveContainer>
       </div>
       <p className="mt-2 text-[11px] text-muted-foreground">
-        Forecast data is available in three-hour intervals. Lines connect samples; they do not add
-        hourly predictions.{mode === "temperature" ? " Dashed line: feels-like temperature." : ""}
+        {t.chart.description}
+        {mode === "temperature" ? t.chart.dashed : ""}
       </p>
       <details className="sr-only">
-        <summary>Chart data table</summary>
+        <summary>{t.chart.tableSummary}</summary>
         <ul>
           {intervals.map((interval) => (
             <li key={interval.dt}>
-              {interval.localTime}: temperature {interval.temperature} Celsius, feels like{" "}
-              {interval.feelsLike}, rain probability{" "}
-              {interval.precipitationProbability ?? "not reported"} percent, wind{" "}
-              {interval.windSpeed ?? "not reported"} kilometers per hour.
+              {interpolate(t.chart.row, {
+                time: interval.localTime,
+                temperature: interval.temperature,
+                feelsLike: interval.feelsLike,
+                rain: interval.precipitationProbability ?? t.chart.notReported,
+                wind: interval.windSpeed ?? t.chart.notReported,
+              })}
             </li>
           ))}
         </ul>

@@ -28,6 +28,7 @@ import {
 import { localStore } from "@/lib/storage";
 import { currentLocalDate } from "@/lib/weather";
 import { canCompleteQuest, hasDuplicateCompletion } from "@/lib/quest";
+import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -56,6 +57,7 @@ function errorMessage(error: unknown, fallback: string) {
 }
 
 function Index() {
+  const { language, ready, t } = useI18n();
   const [location, setLocation] = useState<LocationResult | null>(null);
   const [requestedDate, setRequestedDate] = useState<string | null>(null);
   const [preferences, setPreferences] = useState<Preferences>(defaultPreferences);
@@ -85,6 +87,14 @@ function Index() {
   }, []);
 
   useEffect(() => {
+    setQuestOverride(null);
+    document.title =
+      language === "hr"
+        ? "Atmos AI — osobna prognoza i preporuke"
+        : "Atmos AI — Personal Weather & Lifestyle Assistant";
+  }, [language]);
+
+  useEffect(() => {
     const dark =
       theme === "dark" ||
       (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
@@ -98,12 +108,12 @@ function Index() {
     staleTime: 60_000,
   });
   const weatherQuery = useQuery({
-    queryKey: ["weather", location?.id, requestedDate, preferences.sensitivity],
-    enabled: restored && Boolean(location),
+    queryKey: ["weather", location?.id, requestedDate, preferences.sensitivity, language],
+    enabled: restored && ready && Boolean(location),
     retry: 1,
     staleTime: 60_000,
     queryFn: () => {
-      if (!location) throw new Error("Choose a city first.");
+      if (!location) throw new Error(t.dashboard.chooseCity);
       return weatherFn({
         data: {
           lat: location.lat,
@@ -112,6 +122,7 @@ function Index() {
           country: location.country,
           region: location.region,
           sensitivity: preferences.sensitivity,
+          language,
           ...(requestedDate ? { date: requestedDate } : {}),
         },
       });
@@ -129,7 +140,7 @@ function Index() {
   );
 
   function recommendationInput(): RecommendationInput {
-    if (!location || !activeDate) throw new Error("Choose a city and date first.");
+    if (!location || !activeDate) throw new Error(t.dashboard.chooseCityDate);
     return {
       lat: location.lat,
       lon: location.lon,
@@ -138,6 +149,7 @@ function Index() {
       region: location.region,
       date: activeDate,
       sensitivity: preferences.sensitivity,
+      language,
       profile: preferences.profile,
       interests: preferences.interests,
       recentQuestTitles,
@@ -152,9 +164,10 @@ function Index() {
       weather?.fetchedAt,
       preferences.profile,
       preferences.sensitivity,
+      language,
       [...preferences.interests].sort().join(","),
     ],
-    enabled: restored && Boolean(location && activeDate && weather),
+    enabled: restored && ready && Boolean(location && activeDate && weather),
     retry: false,
     queryFn: () => recommendationsFn({ data: recommendationInput() }),
   });
@@ -282,13 +295,7 @@ function Index() {
 
   function regenerate() {
     if (!quest || regenerateMutation.isPending || accepted?.status === "completed") return;
-    if (
-      accepted &&
-      !window.confirm(
-        "Replace your accepted quest? The original accepted quest will be removed only if a new one is ready. Completed history is never changed.",
-      )
-    )
-      return;
+    if (accepted && !window.confirm(t.dashboard.replaceConfirm)) return;
     regenerateMutation.mutate();
   }
 
@@ -297,7 +304,7 @@ function Index() {
     : new Date().toISOString().slice(0, 10);
   const setupMessage =
     integrationQuery.data && !integrationQuery.data.weatherConfigured
-      ? "Setup needed: add your OpenWeatherMap API key to load real weather. No forecast is shown until then."
+      ? t.dashboard.setup
       : undefined;
 
   return (
@@ -317,12 +324,7 @@ function Index() {
             onSelect={selectLocation}
             {...(setupMessage || weatherQuery.error
               ? {
-                  error:
-                    setupMessage ??
-                    errorMessage(
-                      weatherQuery.error,
-                      "The forecast couldn't be loaded. Please try again.",
-                    ),
+                  error: setupMessage ?? errorMessage(weatherQuery.error, t.dashboard.weatherError),
                 }
               : {})}
           />
@@ -335,7 +337,7 @@ function Index() {
           recommendationsLoading={recommendationsQuery.isPending}
           recommendationsError={errorMessage(
             recommendationsQuery.error,
-            "Your forecast is ready. Personalized insights are temporarily unavailable.",
+            t.dashboard.recommendationsError,
           )}
           weatherLoading={weatherQuery.isFetching}
           weatherError={errorMessage(weatherQuery.error, "")}

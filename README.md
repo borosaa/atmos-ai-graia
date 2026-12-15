@@ -21,6 +21,7 @@ Atmos AI turns OpenWeatherMap's rolling forecast into a practical, personalized 
 - Outfit recommendations, smart planner, interactive Recharts visualization, and packing checklist.
 - Daily Side Quest with explicit Surprise Me regeneration, acceptance, completion, local history, streaks, and milestones.
 - Dark/light themes, adaptive weather atmosphere, responsive layout, and reduced-motion support.
+- English/Croatian interface with English as the default, persistent language choice, localized forecasts, and AI recommendations in the selected language.
 
 ### Engineering
 
@@ -52,7 +53,7 @@ Server-only integration layer
       └── Bounded in-memory caches
 
 Browser localStorage (atmos:v1 keys)
-      ├── Preferences + theme + last location
+      ├── Preferences + theme + language + last location
       ├── Packing checklists
       └── Accepted quests + completed history
 ```

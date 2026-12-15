@@ -5,6 +5,7 @@ import { LoaderCircle, MapPin, Search } from "lucide-react";
 import { searchCities } from "@/lib/atmos.functions";
 import type { LocationResult } from "@/lib/atmos";
 import { countryName } from "@/lib/weather-display";
+import { useI18n } from "@/lib/i18n";
 
 export function CitySearch({
   onSelect,
@@ -23,7 +24,10 @@ export function CitySearch({
   const skipSearch = useRef(false);
   const listId = useId();
   const search = useServerFn(searchCities);
-  const mutation = useMutation({ mutationFn: (value: string) => search({ data: value }) });
+  const { language, t } = useI18n();
+  const mutation = useMutation({
+    mutationFn: (value: string) => search({ data: { query: value, language } }),
+  });
   const { mutate, isPending } = mutation;
 
   useEffect(() => {
@@ -48,15 +52,13 @@ export function CitySearch({
         },
         onError: (reason) => {
           if (requestId.current !== id) return;
-          setError(
-            reason instanceof Error ? reason.message : "City search is temporarily unavailable.",
-          );
+          setError(reason instanceof Error ? reason.message : t.city.unavailable);
           setOpen(true);
         },
       });
     }, 400);
     return () => window.clearTimeout(timer);
-  }, [query, mutate]);
+  }, [query, mutate, language, t.city.unavailable]);
 
   function choose(location: LocationResult) {
     skipSearch.current = true;
@@ -69,7 +71,7 @@ export function CitySearch({
   return (
     <div className="relative w-full">
       <label htmlFor={`${listId}-input`} className="sr-only">
-        Search for a city
+        {t.city.label}
       </label>
       <div
         className={`flex items-center gap-3 rounded-2xl border bg-card/70 px-4 shadow-sm transition-colors focus-within:border-primary/50 focus-within:ring-3 focus-within:ring-primary/10 ${large ? "h-14" : "h-11"}`}
@@ -91,7 +93,7 @@ export function CitySearch({
             if (results.length > 0 || error) setOpen(true);
           }}
           onBlur={() => window.setTimeout(() => setOpen(false), 150)}
-          placeholder="Search any city…"
+          placeholder={t.city.placeholder}
           autoComplete="off"
           className="min-w-0 flex-1 bg-transparent text-sm outline-hidden placeholder:text-muted-foreground/70"
           aria-expanded={open}
@@ -100,7 +102,7 @@ export function CitySearch({
         />
         {query && (
           <kbd className="hidden rounded-md border bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground sm:block">
-            city
+            {t.city.keyHint}
           </kbd>
         )}
       </div>
@@ -108,7 +110,7 @@ export function CitySearch({
         <div
           id={listId}
           role="listbox"
-          aria-label="Matching cities"
+          aria-label={t.city.listLabel}
           className="absolute left-0 right-0 top-[calc(100%+0.5rem)] z-40 overflow-hidden rounded-2xl border bg-popover p-1.5 shadow-2xl"
         >
           {results.length > 0
@@ -126,14 +128,16 @@ export function CitySearch({
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-medium">{city.name}</span>
                     <span className="block truncate text-xs text-muted-foreground">
-                      {[city.region, countryName(city.country)].filter(Boolean).join(", ")}
+                      {[city.region, countryName(city.country, language)]
+                        .filter(Boolean)
+                        .join(", ")}
                     </span>
                   </span>
                 </button>
               ))
             : !isPending && (
                 <p className="px-3 py-4 text-sm text-muted-foreground">
-                  {error || "We couldn't find that location. Try another city or spelling."}
+                  {error || t.city.notFound}
                 </p>
               )}
         </div>

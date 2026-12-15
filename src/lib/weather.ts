@@ -1,6 +1,7 @@
 import type {
   ForecastDay,
   ForecastInterval,
+  Language,
   LocationResult,
   OutdoorScore,
   Sensitivity,
@@ -98,15 +99,28 @@ export function calculateIntervalScore(
   return score;
 }
 
-export function scoreCategory(score: number) {
-  if (score <= 25) return "Stay cozy indoors";
-  if (score <= 50) return "Limited outdoor opportunities";
-  if (score <= 75) return "Good with preparation";
-  if (score <= 90) return "Great outdoor conditions";
-  return "Excellent outdoor conditions";
+function localized(language: Language, english: string, croatian: string) {
+  return language === "hr" ? croatian : english;
 }
 
-export function calculateOutdoorScore(intervals: ForecastInterval[]): OutdoorScore {
+export function scoreCategory(score: number, language: Language = "en") {
+  if (score <= 25) return localized(language, "Stay cozy indoors", "Ugodnije je ostati unutra");
+  if (score <= 50)
+    return localized(
+      language,
+      "Limited outdoor opportunities",
+      "Ograničene mogućnosti za boravak vani",
+    );
+  if (score <= 75) return localized(language, "Good with preparation", "Dobro uz pripremu");
+  if (score <= 90)
+    return localized(language, "Great outdoor conditions", "Vrlo dobri uvjeti za boravak vani");
+  return localized(language, "Excellent outdoor conditions", "Izvrsni uvjeti za boravak vani");
+}
+
+export function calculateOutdoorScore(
+  intervals: ForecastInterval[],
+  language: Language = "en",
+): OutdoorScore {
   const daytime = intervals.filter(
     (interval) => interval.localHour >= 8 && interval.localHour <= 20,
   );
@@ -114,8 +128,12 @@ export function calculateOutdoorScore(intervals: ForecastInterval[]): OutdoorSco
   if (used.length === 0) {
     return {
       score: 0,
-      category: scoreCategory(0),
-      explanation: "No forecast samples are available.",
+      category: scoreCategory(0, language),
+      explanation: localized(
+        language,
+        "No forecast samples are available.",
+        "Nema dostupnih uzoraka prognoze.",
+      ),
       factors: [],
       bestWindow: null,
       usedTimes: [],
@@ -128,20 +146,33 @@ export function calculateOutdoorScore(intervals: ForecastInterval[]): OutdoorSco
     used.reduce((sum, interval) => sum + (interval.windSpeed ?? 0), 0) / used.length;
   const averageFeels = used.reduce((sum, interval) => sum + interval.feelsLike, 0) / used.length;
   const best = [...used].sort((a, b) => b.score - a.score)[0];
-  const factors = [
-    `${Math.round(averageFeels)}°C average feels-like temperature`,
-    `${Math.round(averagePop)}% average rain probability`,
-    `${Math.round(averageWind)} km/h average wind`,
-  ];
+  const factors =
+    language === "hr"
+      ? [
+          `Prosječna temperatura osjeta: ${Math.round(averageFeels)}°C`,
+          `Prosječna vjerojatnost kiše: ${Math.round(averagePop)}%`,
+          `Prosječan vjetar: ${Math.round(averageWind)} km/h`,
+        ]
+      : [
+          `${Math.round(averageFeels)}°C average feels-like temperature`,
+          `${Math.round(averagePop)}% average rain probability`,
+          `${Math.round(averageWind)} km/h average wind`,
+        ];
   return {
     score,
-    category: scoreCategory(score),
+    category: scoreCategory(score, language),
     explanation:
-      score >= 76
-        ? "Comfortable conditions create some inviting time outside. Check the highlighted window for the best available sample."
-        : score >= 51
-          ? "The outdoors is workable with a little preparation. Timing and an appropriate layer will matter."
-          : "Indoor plans look more appealing for much of the available forecast. Short, well-timed outings may still work.",
+      language === "hr"
+        ? score >= 76
+          ? "Udobni uvjeti stvaraju primamljivo vrijeme za boravak vani. Najbolji dostupni uzorak istaknut je u terminu."
+          : score >= 51
+            ? "Boravak vani moguć je uz malu pripremu. Važni su odabir termina i odgovarajući sloj odjeće."
+            : "Unutarnji planovi djeluju privlačnije za veći dio dostupne prognoze. Kratki, dobro tempirani izlasci i dalje mogu funkcionirati."
+        : score >= 76
+          ? "Comfortable conditions create some inviting time outside. Check the highlighted window for the best available sample."
+          : score >= 51
+            ? "The outdoors is workable with a little preparation. Timing and an appropriate layer will matter."
+            : "Indoor plans look more appealing for much of the available forecast. Short, well-timed outings may still work.",
     factors,
     bestWindow: best
       ? { startTime: best.localTime, endTime: addThreeHours(best.localTime), score: best.score }
@@ -182,7 +213,7 @@ function daySummary(
     minTemp: Math.round(Math.min(...items.map((item) => item.temperature))),
     maxTemp: Math.round(Math.max(...items.map((item) => item.temperature))),
     maxPrecipitation: pops.length > 0 ? Math.round(Math.max(...pops)) : null,
-    condition: representative.condition,
+    condition: representative.description,
     icon: representative.icon,
     representativeDt: representative.dt,
     partial: items.length < 8,
@@ -197,6 +228,7 @@ export function normalizeForecast(
   selectedDate?: string,
   now = Date.now(),
   fetchedAt = new Date(now).toISOString(),
+  language: Language = "en",
 ): WeatherResponse {
   const timezoneOffset = payload.city.timezone;
   const intervals = payload.list.map((item) => {
@@ -238,16 +270,36 @@ export function normalizeForecast(
     groups.set(interval.localDate, [...(groups.get(interval.localDate) ?? []), interval]);
   }
   const availableDates = [...groups.keys()].filter((date) => date >= currentDate);
-  if (availableDates.length === 0) throw new Error("No current forecast dates are available.");
-  const activeDate = selectedDate ?? currentDate;
+  if (availableDates.length === 0)
+    throw new Error(
+      localized(
+        language,
+        "No current forecast dates are available.",
+        "Nema dostupnih aktualnih datuma prognoze.",
+      ),
+    );
+  const activeDate = selectedDate ?? availableDates[0] ?? currentDate;
   if (!availableDates.includes(activeDate))
-    throw new Error("The forecast doesn't reach that date yet. Choose an available forecast day.");
+    throw new Error(
+      localized(
+        language,
+        "The forecast doesn't reach that date yet. Choose an available forecast day.",
+        "Prognoza još ne obuhvaća taj datum. Odaberi jedan od dostupnih dana.",
+      ),
+    );
   const selected = groups.get(activeDate) ?? [];
   const days = availableDates.map((date) =>
     daySummary(date, groups.get(date) ?? [], currentDate, now),
   );
   const representative = representativeFor(selected, activeDate, currentDate, now);
-  if (!representative) throw new Error("No forecast samples are available for this date.");
+  if (!representative)
+    throw new Error(
+      localized(
+        language,
+        "No forecast samples are available for this date.",
+        "Za ovaj datum nema dostupnih uzoraka prognoze.",
+      ),
+    );
   const partial = selected.length < 8;
   return {
     location,
@@ -262,9 +314,17 @@ export function normalizeForecast(
       representative,
       partial,
       coverageLabel: partial
-        ? `Partial day · ${selected.length} available samples`
-        : "8 available three-hour samples",
+        ? localized(
+            language,
+            `Partial day · ${selected.length} available samples`,
+            `Djelomičan dan · broj dostupnih uzoraka: ${selected.length}`,
+          )
+        : localized(
+            language,
+            "8 available three-hour samples",
+            "8 dostupnih uzoraka u razmacima od tri sata",
+          ),
     },
-    outdoorScore: calculateOutdoorScore(selected),
+    outdoorScore: calculateOutdoorScore(selected, language),
   };
 }

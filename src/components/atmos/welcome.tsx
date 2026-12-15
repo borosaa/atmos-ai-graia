@@ -1,5 +1,6 @@
 import { ArrowRight, CloudSun, Compass, Sparkles } from "lucide-react";
 import type { LocationResult } from "@/lib/atmos";
+import { useI18n } from "@/lib/i18n";
 import { CitySearch } from "./city-search";
 
 const examples: LocationResult[] = [
@@ -22,19 +23,19 @@ export function Welcome({
   onSelect: (location: LocationResult) => void;
   error?: string;
 }) {
+  const { t } = useI18n();
   return (
     <main className="mx-auto grid w-full max-w-[1440px] flex-1 items-center gap-12 px-4 pb-16 pt-8 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:px-8 lg:pb-24 lg:pt-14">
       <section className="max-w-2xl">
         <div className="mb-7 inline-flex items-center gap-2 rounded-full border bg-card/60 px-3 py-1.5 text-xs font-medium text-muted-foreground">
-          <Sparkles className="size-3.5 text-primary" aria-hidden="true" /> Weather, with a little
-          more imagination
+          <Sparkles className="size-3.5 text-primary" aria-hidden="true" /> {t.welcome.badge}
         </div>
         <h1 className="balance text-5xl font-semibold leading-[1.02] tracking-[-0.055em] sm:text-6xl lg:text-7xl">
-          Good days start with a little <span className="text-primary">foresight.</span>
+          {t.welcome.titleStart}
+          <span className="text-primary">{t.welcome.titleAccent}</span>
         </h1>
         <p className="balance mt-6 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg">
-          Choose a city and discover what to wear, when to go out, and one small way to make the day
-          less ordinary.
+          {t.welcome.description}
         </p>
         <div className="mt-8 max-w-xl">
           <CitySearch onSelect={onSelect} autoFocus large />
@@ -47,7 +48,7 @@ export function Welcome({
             </p>
           )}
           <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <span className="mr-1">Try</span>
+            <span className="mr-1">{t.welcome.try}</span>
             {examples.map((city) => (
               <button
                 key={city.id}
@@ -60,24 +61,22 @@ export function Welcome({
             ))}
           </div>
         </div>
-        <p className="mt-6 text-xs leading-5 text-muted-foreground">
-          Real forecasts from OpenWeatherMap. Personal insights from Groq. No account needed.
-        </p>
+        <p className="mt-6 text-xs leading-5 text-muted-foreground">{t.welcome.footer}</p>
       </section>
 
       <section
-        aria-label="Atmos AI features"
+        aria-label={t.welcome.featuresAria}
         className="relative mx-auto hidden w-full max-w-lg lg:block"
       >
         <div className="absolute -inset-20 -z-10 rounded-full bg-primary/10 blur-3xl" />
         <div className="glass-card relative overflow-hidden p-6 shadow-2xl">
           <div className="flex items-start justify-between">
             <div>
-              <p className="section-kicker">A day, thoughtfully arranged</p>
+              <p className="section-kicker">{t.welcome.cardKicker}</p>
               <p className="mt-3 text-2xl font-medium tracking-tight">
-                Don't just check the weather.
+                {t.welcome.cardTitleLine1}
                 <br />
-                Make the most of it.
+                {t.welcome.cardTitleLine2}
               </p>
             </div>
             <div className="grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary">
@@ -87,21 +86,21 @@ export function Welcome({
           <div className="mt-8 grid grid-cols-2 gap-3">
             <div className="rounded-2xl border bg-secondary/45 p-5">
               <Sparkles className="size-5 text-violet-soft" />
-              <p className="mt-5 text-sm font-medium">Made for your day</p>
+              <p className="mt-5 text-sm font-medium">{t.welcome.madeTitle}</p>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                Outfit, timing and practical ideas shaped around you.
+                {t.welcome.madeDescription}
               </p>
             </div>
             <div className="translate-y-5 rounded-2xl border bg-primary/10 p-5">
               <Compass className="size-5 text-primary" />
-              <p className="mt-5 text-sm font-medium">One daily side quest</p>
+              <p className="mt-5 text-sm font-medium">{t.welcome.questTitle}</p>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                A small adventure invited by the forecast.
+                {t.welcome.questDescription}
               </p>
             </div>
           </div>
           <div className="mt-10 flex items-center justify-between border-t pt-5 text-xs text-muted-foreground">
-            <span>Local. Private. Yours.</span>
+            <span>{t.welcome.localPrivate}</span>
             <ArrowRight className="size-4 text-primary" />
           </div>
         </div>

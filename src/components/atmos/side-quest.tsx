@@ -22,6 +22,7 @@ import type { AcceptedQuest, SideQuest } from "@/lib/atmos";
 import { Button } from "@/components/ui/button";
 import { canCompleteQuest } from "@/lib/quest";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 
 const icons: Record<string, LucideIcon> = {
   compass: Compass,
@@ -61,6 +62,7 @@ export function SideQuestCard({
   onComplete: () => void;
   onRegenerate: () => void;
 }) {
+  const { t } = useI18n();
   const completed = accepted?.status === "completed";
   const canComplete = canCompleteQuest(selectedDate, cityToday, completed);
   const Icon = quest ? (icons[quest.icon] ?? Compass) : Compass;
@@ -68,8 +70,8 @@ export function SideQuestCard({
     <section className="glass-card quest-card h-full p-5 sm:p-7" aria-labelledby="quest-title">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="section-kicker text-sunlight">Your daily side quest</p>
-          <p className="mt-1.5 text-sm text-muted-foreground">Make today a little less ordinary.</p>
+          <p className="section-kicker text-sunlight">{t.quest.kicker}</p>
+          <p className="mt-1.5 text-sm text-muted-foreground">{t.quest.subtitle}</p>
         </div>
         <div className="grid size-12 shrink-0 place-items-center rounded-2xl border border-sunlight/20 bg-sunlight/10 text-sunlight">
           <Icon className="size-6" />
@@ -77,7 +79,7 @@ export function SideQuestCard({
       </div>
       {loading && !quest ? (
         <div className="py-8" role="status">
-          <p className="text-sm text-muted-foreground">Finding a little adventure for you…</p>
+          <p className="text-sm text-muted-foreground">{t.quest.loading}</p>
           <div className="skeleton mt-5 h-8 w-2/3" />
           <div className="skeleton mt-4 h-4 w-full" />
           <div className="skeleton mt-2 h-4 w-4/5" />
@@ -86,7 +88,7 @@ export function SideQuestCard({
         <div className="mt-6">
           {completed && (
             <div className="quest-complete mb-4 inline-flex items-center gap-2 rounded-full bg-mint/10 px-3 py-1.5 text-xs font-medium text-mint">
-              <Check className="size-3.5" /> Adventure complete
+              <Check className="size-3.5" /> {t.quest.complete}
             </div>
           )}
           <h2
@@ -100,7 +102,7 @@ export function SideQuestCard({
           </p>
           <div className="mt-5 rounded-2xl border bg-background/25 p-4">
             <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-              Why it fits today
+              {t.quest.whyFits}
             </p>
             <p className="mt-2 text-xs leading-5 text-foreground/80">{quest.reason}</p>
           </div>
@@ -112,16 +114,15 @@ export function SideQuestCard({
             </span>
             <span className="inline-flex items-center gap-1.5">
               <MapPin className="size-3.5 text-primary" />
-              <span className="capitalize">{quest.environment}</span>
+              <span>{t.labels.environment[quest.environment]}</span>
             </span>
-            <span className="capitalize">
-              {quest.cost === "low" ? "Low cost" : quest.cost} · {quest.category}
+            <span>
+              {t.labels.cost[quest.cost]} · {t.labels.category[quest.category]}
             </span>
           </div>
           {weatherAdvisory && accepted?.status === "accepted" && (
             <p className="mt-4 rounded-xl border border-sunlight/20 bg-sunlight/5 p-3 text-xs leading-5 text-sunlight">
-              The updated forecast looks less suitable for this outdoor quest. Use Surprise Me to
-              replace it with a better fit.
+              {t.quest.weatherAdvisory}
             </p>
           )}
           {error && (
@@ -143,22 +144,22 @@ export function SideQuestCard({
                   <>
                     <Check />
                     {canComplete
-                      ? "Mark as completed"
+                      ? t.quest.markCompleted
                       : selectedDate > cityToday
-                        ? "Available on the selected day"
-                        : "Completion day has passed"}
+                        ? t.quest.availableSelected
+                        : t.quest.dayPassed}
                   </>
                 ) : (
                   <>
                     <Compass />
-                    Accept quest
+                    {t.quest.accept}
                   </>
                 )}
               </Button>
             )}
             {completed && (
               <div className="flex min-h-9 items-center text-sm text-muted-foreground">
-                Today was a little less ordinary.
+                {t.quest.completedMessage}
               </div>
             )}
             <Button
@@ -167,15 +168,13 @@ export function SideQuestCard({
               disabled={loading || completed}
               onClick={onRegenerate}
             >
-              {loading ? <LoaderCircle className="animate-spin" /> : <Shuffle />} Surprise Me
+              {loading ? <LoaderCircle className="animate-spin" /> : <Shuffle />} {t.quest.surprise}
             </Button>
           </div>
         </div>
       ) : (
         <div className="py-8">
-          <p className="text-sm text-muted-foreground">
-            Your personalized side quest will appear with the AI recommendations.
-          </p>
+          <p className="text-sm text-muted-foreground">{t.quest.noQuest}</p>
           {error && (
             <p role="alert" className="mt-4 text-xs text-destructive">
               {error}

@@ -19,14 +19,13 @@ import {
 import { Button } from "@/components/ui/button";
 import {
   defaultPreferences,
-  interestLabels,
   interestSchema,
-  profileLabels,
   profileSchema,
   type Preferences,
   type Profile,
 } from "@/lib/atmos";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 
 const profileIcons = {
   everyday: Compass,
@@ -48,6 +47,7 @@ export function PreferencesDialog({
   onSave: (preferences: Preferences) => void;
 }) {
   const [draft, setDraft] = useState(preferences);
+  const { t } = useI18n();
   useEffect(() => {
     if (open) setDraft(preferences);
   }, [open, preferences]);
@@ -55,14 +55,12 @@ export function PreferencesDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="thin-scroll max-h-[90vh] max-w-2xl overflow-y-auto rounded-3xl p-5 sm:p-7">
         <DialogHeader>
-          <DialogTitle className="text-2xl tracking-tight">Make Atmos yours</DialogTitle>
-          <DialogDescription>
-            These choices shape your recommendations. They stay in this browser.
-          </DialogDescription>
+          <DialogTitle className="text-2xl tracking-tight">{t.preferences.title}</DialogTitle>
+          <DialogDescription>{t.preferences.description}</DialogDescription>
         </DialogHeader>
         <div className="space-y-7 py-2">
           <fieldset>
-            <legend className="mb-3 text-sm font-medium">Lifestyle profile</legend>
+            <legend className="mb-3 text-sm font-medium">{t.preferences.lifestyle}</legend>
             <div className="grid gap-2 sm:grid-cols-2">
               {profileSchema.options.map((profile: Profile) => {
                 const Icon = profileIcons[profile];
@@ -81,10 +79,10 @@ export function PreferencesDialog({
                     <Icon className="mt-0.5 size-4 shrink-0 text-primary" />
                     <span>
                       <span className="block text-sm font-medium">
-                        {profileLabels[profile].title}
+                        {t.labels.profiles[profile].title}
                       </span>
                       <span className="mt-1 block text-xs leading-5 text-muted-foreground">
-                        {profileLabels[profile].description}
+                        {t.labels.profiles[profile].description}
                       </span>
                     </span>
                     {selected && <Check className="absolute right-3 top-3 size-3.5 text-primary" />}
@@ -94,13 +92,13 @@ export function PreferencesDialog({
             </div>
           </fieldset>
           <fieldset>
-            <legend className="mb-3 text-sm font-medium">How does temperature feel to you?</legend>
+            <legend className="mb-3 text-sm font-medium">{t.preferences.temperature}</legend>
             <div className="grid grid-cols-3 gap-2">
               {(
                 [
-                  { id: "cold", label: "I get cold easily" },
-                  { id: "neutral", label: "Neutral" },
-                  { id: "hot", label: "I get hot easily" },
+                  { id: "cold", label: t.preferences.cold },
+                  { id: "neutral", label: t.preferences.neutral },
+                  { id: "hot", label: t.preferences.hot },
                 ] as const
               ).map((option) => (
                 <button
@@ -120,9 +118,9 @@ export function PreferencesDialog({
             </div>
           </fieldset>
           <fieldset>
-            <legend className="mb-1 text-sm font-medium">A few things you enjoy</legend>
+            <legend className="mb-1 text-sm font-medium">{t.preferences.interestsTitle}</legend>
             <p className="mb-3 text-xs text-muted-foreground">
-              Optional. Choose as many as you like.
+              {t.preferences.interestsDescription}
             </p>
             <div className="flex flex-wrap gap-2">
               {interestSchema.options.map((interest) => {
@@ -145,7 +143,7 @@ export function PreferencesDialog({
                       selected && "border-primary/40 bg-primary/10 text-primary",
                     )}
                   >
-                    {interestLabels[interest]}
+                    {t.labels.interests[interest]}
                   </button>
                 );
               })}
@@ -154,7 +152,7 @@ export function PreferencesDialog({
         </div>
         <DialogFooter className="items-center gap-2 border-t pt-5 sm:justify-between">
           <Button variant="ghost" onClick={() => setDraft(defaultPreferences)}>
-            <RotateCcw /> Reset to defaults
+            <RotateCcw /> {t.preferences.reset}
           </Button>
           <Button
             className="rounded-xl"
@@ -163,7 +161,7 @@ export function PreferencesDialog({
               onOpenChange(false);
             }}
           >
-            Save preferences
+            {t.preferences.save}
           </Button>
         </DialogFooter>
       </DialogContent>

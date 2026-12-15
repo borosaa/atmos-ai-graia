@@ -24,8 +24,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { Preferences, Recommendations } from "@/lib/atmos";
-import { profileLabels } from "@/lib/atmos";
 import { cn } from "@/lib/utils";
+import { interpolate, useI18n } from "@/lib/i18n";
 
 const plannerIcons: Record<string, LucideIcon> = {
   footprints: Footprints,
@@ -57,6 +57,10 @@ const precautionIcons: Record<string, LucideIcon> = {
 };
 
 export function DailyBriefing({ text, preferences }: { text: string; preferences: Preferences }) {
+  const { t } = useI18n();
+  const tailored = interpolate(t.insights.tailored, {
+    profile: t.labels.profiles[preferences.profile].title,
+  });
   return (
     <section
       className="glass-card card-hover relative h-full overflow-hidden p-5 sm:p-6"
@@ -66,42 +70,39 @@ export function DailyBriefing({ text, preferences }: { text: string; preferences
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-2">
           <Sparkles className="size-4 text-primary" />
-          <p className="section-kicker">AI daily briefing</p>
+          <p className="section-kicker">{t.insights.briefingKicker}</p>
         </div>
-        <span className="hidden text-[11px] text-muted-foreground sm:block">
-          Tailored to your {profileLabels[preferences.profile].title} profile
-        </span>
+        <span className="hidden text-[11px] text-muted-foreground sm:block">{tailored}</span>
       </div>
       <h2 id="briefing-title" className="sr-only">
-        Your day, at a glance
+        {t.insights.briefingTitle}
       </h2>
       <p className="balance mt-5 text-lg leading-8 tracking-[-0.015em] text-foreground/90 sm:text-xl">
         {text}
       </p>
-      <p className="mt-5 text-[11px] text-muted-foreground sm:hidden">
-        Tailored to your {profileLabels[preferences.profile].title} profile
-      </p>
+      <p className="mt-5 text-[11px] text-muted-foreground sm:hidden">{tailored}</p>
     </section>
   );
 }
 
 export function OutfitRecommendations({ outfit }: { outfit: Recommendations["outfit"] }) {
+  const { t } = useI18n();
   const pieces = [
-    { label: "Upper body", piece: outfit.upperBody, icon: Shirt },
-    { label: "Lower body", piece: outfit.lowerBody, icon: Layers3 },
-    { label: "Outerwear", piece: outfit.outerwear, icon: Layers3 },
-    { label: "Footwear", piece: outfit.footwear, icon: Footprints },
+    { label: t.insights.upperBody, piece: outfit.upperBody, icon: Shirt },
+    { label: t.insights.lowerBody, piece: outfit.lowerBody, icon: Layers3 },
+    { label: t.insights.outerwear, piece: outfit.outerwear, icon: Layers3 },
+    { label: t.insights.footwear, piece: outfit.footwear, icon: Footprints },
     ...outfit.accessories.map((piece, index) => ({
-      label: index === 0 ? "Accessories" : "Also worth packing",
+      label: index === 0 ? t.insights.accessories : t.insights.alsoPacking,
       piece,
       icon: Sparkles,
     })),
   ];
   return (
     <section className="glass-card h-full p-5 sm:p-6" aria-labelledby="outfit-title">
-      <p className="section-kicker">Outfit of the day</p>
+      <p className="section-kicker">{t.insights.outfitKicker}</p>
       <h2 id="outfit-title" className="mt-1.5 text-lg font-medium tracking-tight">
-        Dress for the day ahead.
+        {t.insights.outfitTitle}
       </h2>
       <div className="mt-5 grid gap-2 sm:grid-cols-2">
         {pieces.map(
@@ -120,7 +121,7 @@ export function OutfitRecommendations({ outfit }: { outfit: Recommendations["out
       </div>
       <details className="mt-4 rounded-xl bg-secondary/35 px-4 py-3 text-xs">
         <summary className="flex cursor-pointer items-center justify-between font-medium">
-          Why this outfit?
+          {t.insights.whyOutfit}
           <ChevronDown className="size-3.5" />
         </summary>
         <p className="mt-3 leading-5 text-muted-foreground">{outfit.explanation}</p>
@@ -130,11 +131,12 @@ export function OutfitRecommendations({ outfit }: { outfit: Recommendations["out
 }
 
 export function SmartDayPlanner({ items }: { items: Recommendations["dayPlanner"] }) {
+  const { t } = useI18n();
   return (
     <section className="glass-card h-full p-5 sm:p-6" aria-labelledby="planner-title">
-      <p className="section-kicker">Smart day planner</p>
+      <p className="section-kicker">{t.insights.plannerKicker}</p>
       <h2 id="planner-title" className="mt-1.5 text-lg font-medium tracking-tight">
-        Find the right moment.
+        {t.insights.plannerTitle}
       </h2>
       <ol className="mt-6 space-y-0">
         {items.map((item, index) => {
@@ -162,14 +164,14 @@ export function SmartDayPlanner({ items }: { items: Recommendations["dayPlanner"
                   </span>
                   {item.best && (
                     <span className="rounded-full bg-mint/10 px-2 py-0.5 text-[10px] text-mint">
-                      Best outdoor window
+                      {t.insights.bestOutdoor}
                     </span>
                   )}
                 </div>
                 <h3 className="mt-1.5 text-sm font-medium">{item.activity}</h3>
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">{item.reason}</p>
-                <p className="mt-1.5 text-[10px] capitalize text-muted-foreground">
-                  {item.environment} · {item.period}
+                <p className="mt-1.5 text-[10px] text-muted-foreground">
+                  {t.labels.environment[item.environment]} · {t.labels.period[item.period]}
                 </p>
               </div>
             </li>
@@ -191,14 +193,15 @@ export function PackingChecklist({
   onToggle: (item: string) => void;
   onReset: () => void;
 }) {
+  const { t } = useI18n();
   const packed = items.filter((item) => checked.includes(item.item)).length;
   return (
     <section className="glass-card h-full p-5 sm:p-6" aria-labelledby="packing-title">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="section-kicker">Smart packing</p>
+          <p className="section-kicker">{t.insights.packingKicker}</p>
           <h2 id="packing-title" className="mt-1.5 text-lg font-medium tracking-tight">
-            A few things before you go.
+            {t.insights.packingTitle}
           </h2>
         </div>
         <Backpack className="size-5 text-muted-foreground" />
@@ -206,8 +209,7 @@ export function PackingChecklist({
       {items.length === 0 ? (
         <div className="mt-6 rounded-2xl border border-mint/15 bg-mint/5 p-5 text-sm leading-6 text-muted-foreground">
           <Check className="mb-3 size-5 text-mint" />
-          Nothing special indicated by the available forecast. Your usual essentials should be
-          enough.
+          {t.insights.noPacking}
         </div>
       ) : (
         <>
@@ -219,7 +221,7 @@ export function PackingChecklist({
               />
             </div>
             <span className="text-xs text-muted-foreground">
-              {packed} of {items.length} packed
+              {interpolate(t.insights.packed, { packed, total: items.length })}
             </span>
           </div>
           <ul className="mt-4 space-y-2">
@@ -267,30 +269,30 @@ export function PackingChecklist({
 }
 
 function ButtonReset({ onClick }: { onClick: () => void }) {
+  const { t } = useI18n();
   return (
     <button
       type="button"
       onClick={onClick}
       className="mt-4 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
     >
-      Reset checklist
+      {t.insights.reset}
     </button>
   );
 }
 
 export function WeatherPrecautions({ items }: { items: Recommendations["precautions"] }) {
+  const { t } = useI18n();
   return (
     <section className="glass-card h-full p-5 sm:p-6" aria-labelledby="precautions-title">
-      <p className="section-kicker">Weather precautions</p>
+      <p className="section-kicker">{t.insights.precautionsKicker}</p>
       <h2 id="precautions-title" className="mt-1.5 text-lg font-medium tracking-tight">
-        Good to know before you go.
+        {t.insights.precautionsTitle}
       </h2>
       {items.length === 0 ? (
         <div className="mt-5 flex gap-3 rounded-2xl bg-mint/5 p-4">
           <Shield className="size-5 shrink-0 text-mint" />
-          <p className="text-sm leading-6 text-muted-foreground">
-            No unusual weather preparations are indicated by the available forecast.
-          </p>
+          <p className="text-sm leading-6 text-muted-foreground">{t.insights.noPrecautions}</p>
         </div>
       ) : (
         <ul className="mt-5 space-y-3">
@@ -314,19 +316,19 @@ export function WeatherPrecautions({ items }: { items: Recommendations["precauti
         </ul>
       )}
       <p className="mt-4 text-[10px] leading-4 text-muted-foreground">
-        Practical app-generated precautions, not official meteorological warnings. Consult local
-        official alerts for hazardous conditions.
+        {t.insights.precautionsNote}
       </p>
     </section>
   );
 }
 
 export function InsightsLoading() {
+  const { t } = useI18n();
   return (
     <div className="glass-card p-6" role="status">
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <Sparkles className="size-4 animate-pulse text-primary" />
-        Preparing your personalized day…
+        {t.insights.loading}
       </div>
       <div className="skeleton mt-6 h-5 w-full" />
       <div className="skeleton mt-3 h-5 w-4/5" />
@@ -336,20 +338,21 @@ export function InsightsLoading() {
 }
 
 export function InsightsError({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const { t } = useI18n();
   return (
     <div
       className="glass-card flex h-full min-h-48 flex-col items-start justify-center p-6"
       role="alert"
     >
       <Sparkles className="size-5 text-muted-foreground" />
-      <p className="mt-4 text-sm font-medium">Personalized insights are taking a moment.</p>
+      <p className="mt-4 text-sm font-medium">{t.insights.errorTitle}</p>
       <p className="mt-2 text-xs leading-5 text-muted-foreground">{message}</p>
       <button
         type="button"
         onClick={onRetry}
         className="mt-4 rounded-lg border px-3 py-2 text-xs font-medium hover:bg-accent"
       >
-        Retry recommendations
+        {t.insights.retry}
       </button>
     </div>
   );

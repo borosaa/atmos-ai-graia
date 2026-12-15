@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { recommendationInputSchema, weatherInputSchema } from "./atmos";
+import { languageSchema, recommendationInputSchema, weatherInputSchema } from "./atmos";
 
 export const getIntegrationStatus = createServerFn({ method: "GET" }).handler(async () => {
   return {
@@ -10,10 +10,17 @@ export const getIntegrationStatus = createServerFn({ method: "GET" }).handler(as
 });
 
 export const searchCities = createServerFn({ method: "GET" })
-  .inputValidator((value) => z.string().trim().min(2).max(100).parse(value))
+  .inputValidator((value) =>
+    z
+      .object({
+        query: z.string().trim().min(2).max(100),
+        language: languageSchema.default("en"),
+      })
+      .parse(value),
+  )
   .handler(async ({ data }) => {
     const { searchLocations } = await import("./weather.server");
-    return searchLocations(data);
+    return searchLocations(data.query, data.language);
   });
 
 export const getWeather = createServerFn({ method: "GET" })
