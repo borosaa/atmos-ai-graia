@@ -82,7 +82,7 @@ Fill `.env.local`:
 ```env
 OPENWEATHERMAP_API_KEY=
 GROQ_API_KEY=
-GROQ_MODEL=llama-3.3-70b-versatile
+GROQ_MODEL=openai/gpt-oss-120b
 ```
 
 `GROQ_MODEL` is configurable because model availability changes. Select a model listed for your Groq account that supports JSON object responses. `.env.local` is ignored by Git; never put credentials in source code, browser storage, or `VITE_` variables.

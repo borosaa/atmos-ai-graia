@@ -243,7 +243,7 @@ function promptContext(input: RecommendationInput, weather: WeatherResponse) {
 
 async function groqJson(system: string, context: unknown, temperature = 0.65): Promise<unknown> {
   const apiKey = requireKey("GROQ_API_KEY");
-  const model = process.env["GROQ_MODEL"] || "llama-3.3-70b-versatile";
+  const model = process.env["GROQ_MODEL"] || "openai/gpt-oss-120b";
   const raw = await fetchJson("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
