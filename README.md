@@ -58,7 +58,13 @@ Open the local URL printed in your terminal.
 
 ## Example usage
 
-Search for **Zagreb**, choose a forecast date and select your preferences. For a cool day, the app may suggest warm layers, a suitable outdoor window and a short personalized activity. Actual results depend on the forecast and model response.
+1. Search for **Zagreb** and choose an available forecast date.
+2. Open **Preferences** and choose a lifestyle profile, temperature sensitivity and interests. For example, select **Traveler**, **I get cold easily**, and **Photography**.
+3. Save your preferences to receive personalized recommendations. On a cool day, the app may suggest warm layers, a suitable outdoor window and a photography side quest.
+
+![Preferences dialog with lifestyle profiles, temperature sensitivity and interests](docs/screenshots/preferences.webp)
+
+Actual results depend on the forecast and model response.
 
 ![Daily Side Quest, outfit recommendations, weather chart and smart planner](docs/screenshots/ai-recommendations.webp)
 
