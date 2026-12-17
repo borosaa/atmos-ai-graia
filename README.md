@@ -31,26 +31,15 @@ API keys stay on the server. Preferences and quest progress are stored in browse
 
 ```mermaid
 flowchart TD
-    A["1. Search for a city or choose a suggested city<br/>React UI"] --> B["2. Select city, forecast date and preferences<br/>React + localStorage"]
-    A -. "City search" .-> G["OpenWeatherMap Geocoding API<br/>TanStack Start GET"]
-    B --> C["3. Request forecast<br/>TanStack Query + TanStack Start GET"]
-    C --> D["4. Validate input, check cache, fetch forecast if needed<br/>Zod + TypeScript + OpenWeatherMap"]
-    D --> E["5. Normalize weather and calculate Outdoor Score<br/>Deterministic TypeScript logic"]
-    E --> F["6. Display forecast, score and charts<br/>React + Recharts + Tailwind CSS"]
-    E --> H["7. Request personalized recommendations<br/>TanStack Start POST"]
-    H --> I["8. Build system prompt and JSON context<br/>Forecast + user preferences"]
-    I --> J["9. Groq LLM<br/>Generate structured JSON"]
-    J -->|"Successful response"| K["10. Validate JSON and forecast time windows<br/>Zod + TypeScript"]
-    J -->|"429, 5xx or network failure"| L["Optional OpenAI fallback<br/>If configured and within hourly limit"]
-    L -->|"Successful response"| K
-    K -->|"Valid"| M["11. Display AI briefing, outfit, side quest and planner<br/>React + Tailwind CSS"]
-    K -->|"Still invalid after one retry"| N["AI unavailable; forecast remains visible"]
-    L -->|"Unavailable, disabled or limit reached"| N
-    J -->|"Other provider error"| N
-    M --> O["12. Accept quests and track progress<br/>Browser localStorage"]
+    A["1. Choose city, date and preferences (React)"] --> B["2. Retrieve weather (TanStack Start + OpenWeatherMap)"]
+    B --> C["3. Process weather and calculate Outdoor Score (TypeScript)"]
+    C --> D["4. Display forecast and charts (React + Recharts)"]
+    C --> E["5. Generate personalized recommendations (Groq)"]
+    E --> F["6. Validate AI response (Zod)"]
+    F --> G["7. Display outfit, activities and side quest (React)"]
 ```
 
-Weather calculations run on the server; charts render on the client. A forecast is loaded for the first available date by default, and the same flow updates when the date or preferences change. The backend uses in-memory caching to reduce redundant API calls.
+Preferences are saved in browser localStorage. The backend caches results and can use OpenAI as a fallback if Groq is temporarily unavailable.
 
 ## Getting started
 
