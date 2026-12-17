@@ -1,84 +1,116 @@
-# Atmos AI — Personal Weather & Lifestyle Assistant
+# Atmos AI — Personal Weather Assistant
 
-**Don't just check the weather. Make the most of it.**
+**Technical assignment for Graia**
 
-Atmos AI turns OpenWeatherMap's rolling forecast into a practical, personalized day: concise AI briefing, outfit, outdoor comfort score, activity timeline, packing list, precautions, charts, and a creative **Daily Side Quest**. Personal data stays in the browser; there are no accounts and no database.
+Atmos AI combines real weather forecasts with personalized LLM recommendations to help users decide what to wear, when to go outside, and how to plan their day.
+
+**[Open the live demo](https://atmos-ai-graia.lovable.app/)**
+
+## Quick demo
+
+1. Open the live demo and search for a city (for example, Zagreb).
+2. Select an available forecast date.
+3. Open Preferences and choose a lifestyle profile, temperature sensitivity, and interests.
+4. Explore the weather charts, Outdoor Suitability Score, outfit recommendations, activity planner, packing checklist, and Daily Side Quest.
+5. Accept a quest, or use **Surprise Me** to request a new one. Switch between English and Croatian using the language control.
+
+Actual recommendations depend on the selected date, available forecast and AI response.
 
 ## Features
 
-### Core
+- City search and date selection using OpenWeatherMap's five-day forecast in three-hour intervals.
+- AI-generated weather briefing, clothing recommendations, activity planner, packing checklist, and precautions.
+- Personalized Daily Side Quests with local history, completion streaks, and milestones.
+- Deterministic Outdoor Suitability Score (0–100) and the best available outdoor interval.
+- Interactive weather charts, responsive layout, dark/light themes, and English/Croatian localization.
+- Separate weather and AI error states: the forecast remains available if the LLM integration fails.
 
-- Debounced OpenWeatherMap city geocoding with disambiguating region/country labels.
-- Real five-day/three-hour forecast data, normalized and grouped by the destination's fixed provider timezone offset.
-- Date choices derived only from available local forecast samples, including partial-day labels.
-- One Groq request for the initial briefing, outfit, planner, checklist, precautions, and side quest.
-- Independent weather and AI loading/error states; weather remains usable if Groq fails.
+## Technology stack
 
-### Creative
+| Layer | Technology |
+| --- | --- |
+| Frontend | React 19, TypeScript, Tailwind CSS v4, shadcn/ui, Recharts |
+| Backend | TypeScript server functions with TanStack Start |
+| Weather data | OpenWeatherMap geocoding and forecast APIs |
+| LLM | Groq Chat Completions API (configurable model) |
+| Validation | Zod |
+| Client state and persistence | TanStack Query, browser localStorage |
+| Tooling and CI | Bun, Vite, Vitest, ESLint, GitHub Actions |
 
-- Five lifestyle profiles, temperature sensitivity, and optional interests.
-- Deterministic Outdoor Suitability Score and best available outdoor window.
-- Outfit recommendations, smart planner, interactive Recharts visualization, and packing checklist.
-- Daily Side Quest with explicit Surprise Me regeneration, acceptance, completion, local history, streaks, and milestones.
-- Dark/light themes, adaptive weather atmosphere, responsive layout, and reduced-motion support.
-- English/Croatian interface with English as the default, persistent language choice, localized forecasts, and AI recommendations in the selected language.
-
-### Engineering
-
-- React 19, TypeScript, TanStack Start, Tailwind CSS v4, shadcn/ui, Zod, Lucide, and Recharts.
-- Server-only provider credentials and fixed upstream endpoints.
-- Runtime input/provider/AI validation and bounded in-memory caches.
-- Vitest business-logic tests and GitHub Actions CI.
-
-## Signature feature: Your Daily Side Quest
-
-Atmos AI asks for one original, achievable micro-adventure suited to the selected date, actual forecast, profile, sensitivity, and interests. Outdoor quests require a suitable available forecast window. Accepted and completed quests survive reloads in localStorage. Surprise Me changes only the quest; it never silently replaces accepted or completed history.
-
-Streaks count distinct selected calendar dates, not the raw number of completions. A streak through yesterday remains current until today ends. Future quests cannot be completed before their destination-local date.
-
-## Architecture
-
-The user selected the integrated TanStack Start server implementation instead of a separate Express process. It works in preview and after publication without another server.
+## Architecture and data flow
 
 ```text
-React / TanStack Start application
-      |
-      | typed server functions
-      v
-Server-only integration layer
-      |
-      ├── Geocoding + forecast → OpenWeatherMap
-      ├── Structured recommendations → Groq
-      ├── Deterministic score + date logic
-      └── Bounded in-memory caches
+User selects a city, date and preferences
+                    |
+                    v
+React frontend / TanStack Query
+                    |
+                    v
+TanStack Start server functions (validated inputs)
+                    |
+                    +-- OpenWeatherMap --> normalized forecast + outdoor score
+                    |                              |
+                    |                              v
+                    +-- Groq API <-- forecast + preferences + system prompt
+                    |
+                    v
+Validated recommendations --> React dashboard
 
-Browser localStorage (atmos:v1 keys)
-      ├── Preferences + theme + language + last location
-      ├── Packing checklists
-      └── Accepted quests + completed history
+Browser localStorage --> preferences, language, theme, packing and quests
 ```
 
-Weather is fetched independently from AI. The initial AI request generates all recommendation sections together. Only Surprise Me makes a second request, and it generates only a replacement quest. Numerical scores and date rules never come from the model.
+The backend fetches and normalizes weather data, applies timezone and date logic, and calculates the outdoor score. It then supplies relevant forecast samples and user preferences to the Groq model as structured context. The LLM returns a JSON object; Zod and additional interval rules validate the result before it reaches the frontend. A validation failure can trigger one retry. Surprise Me generates a replacement quest separately, without regenerating the entire dashboard.
 
-## Prerequisites
+API credentials stay on the server. Preferences and quest progress are stored in the user's browser; relevant preferences and weather context are sent to Groq when generating recommendations. There is no account system or database.
 
-- A current Node.js LTS release for local tooling.
-- Bun 1.x (the repository includes `bun.lock`).
-- An [OpenWeatherMap](https://openweathermap.org/api) API key with access to the free five-day/three-hour forecast and geocoding APIs.
-- A [Groq](https://console.groq.com/) API key and a currently supported JSON-capable model available on your tier.
+### Key source files
 
-Provider free-tier quotas and model availability can change; this project does not guarantee either.
+| File | Responsibility |
+| --- | --- |
+| `src/routes/index.tsx` | Dashboard state, requests, and user interactions |
+| `src/lib/atmos.functions.ts` | Validated server functions |
+| `src/lib/weather.server.ts` | OpenWeatherMap and Groq integration, prompts, validation, caching |
+| `src/lib/weather.ts` | Forecast normalization, date handling, and outdoor scoring |
+| `src/lib/atmos.ts` | Data types and Zod schemas |
+| `src/lib/storage.ts` | Browser storage |
+| `src/lib/quest.ts` | Quest completion and streak calculations |
+| `src/lib/i18n.tsx` | English and Croatian translations |
 
-## Installation and configuration
+### Outdoor Suitability Score
+
+The score is calculated in the backend rather than generated by the LLM:
+
+| Factor | Weight |
+| --- | ---: |
+| Thermal comfort (adjusted for temperature sensitivity) | 40% |
+| Precipitation suitability | 30% |
+| Wind comfort | 20% |
+| General weather condition | 10% |
+
+The daily score averages available samples from 08:00–20:00 local time, or all samples if none fall in that range. Hazard-related caps and separate planner/quest validation rules constrain unsuitable recommendations. The score is a comfort indicator, not an official safety rating.
+
+## Local installation
+
+### Prerequisites
+
+- A current Node.js LTS release and [Bun](https://bun.sh/) 1.x.
+- An [OpenWeatherMap API key](https://openweathermap.org/api) with geocoding and five-day/three-hour forecast access.
+- A [Groq API key](https://console.groq.com/) and an available JSON-capable model.
+
+The application is designed to work with the providers' free tiers, subject to current quotas and model availability.
+
+### Setup
 
 ```bash
-git clone <this-repository-url>
-cd <repository-name>
-bun install
+git clone https://github.com/borosaa/atmos-ai-graia.git
+cd atmos-ai-graia
+bun install --frozen-lockfile
 cp .env.example .env.local
 ```
 
-Fill `.env.local`:
+On Windows PowerShell, use `Copy-Item .env.example .env.local` instead of `cp` if needed.
+
+Edit `.env.local` with your own API keys:
 
 ```env
 OPENWEATHERMAP_API_KEY=
@@ -86,17 +118,17 @@ GROQ_API_KEY=
 GROQ_MODEL=openai/gpt-oss-120b
 ```
 
-`GROQ_MODEL` is configurable because model availability changes. Select a model listed for your Groq account that supports JSON object responses. `.env.local` is ignored by Git; never put credentials in source code, browser storage, or `VITE_` variables.
+Never commit real credentials. Use the model available to your Groq account if the default model is not supported.
 
-## Development
+### Run
 
 ```bash
 bun run dev
 ```
 
-Open the local URL printed by Vite (normally `http://localhost:8080` in this workspace). Without credentials, the app shows an honest setup state and never fabricates a forecast or AI response.
+Open the URL printed in the terminal (typically `http://localhost:8080`). If the API keys are missing, the application shows a setup/error state rather than inventing weather or recommendations.
 
-## Testing, linting, and production build
+## Testing and production build
 
 ```bash
 bun run test -- --maxWorkers=2
@@ -105,59 +137,27 @@ bun run build
 bun run preview
 ```
 
-Tests do not contact live providers or consume API quota. They cover timezone boundaries, normalization, missing values, available dates, representative samples, score behavior and hazard caps, quest completion/streak rules, cache expiry/bounds, and AI schemas. CI runs lint, tests, and the same production build without credentials.
+The unit tests cover forecast normalization, destination-local dates, score calculations, quest rules, cache behavior, schemas, storage and routing. They do not require live providers or API quota. [GitHub Actions](https://github.com/borosaa/atmos-ai-graia/actions) runs lint, tests and a production build on pushes and pull requests.
 
-## Server function contract
+## Server functions
 
-All functions validate inputs with Zod and execute on the server.
+| Function | Purpose |
+| --- | --- |
+| `searchCities` | Search for locations and coordinates |
+| `getWeather` | Return the selected forecast, available dates and outdoor score |
+| `getRecommendations` | Generate and validate personalized AI recommendations |
+| `regenerateQuest` | Generate and validate a replacement side quest |
+| `getIntegrationStatus` | Return whether provider credentials are configured, never their values |
 
-| Function               | Input                                                          | Result                                                                   |
-| ---------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `searchCities`         | Trimmed query, 2–100 characters                                | Normalized matching cities and coordinate identifiers                    |
-| `getWeather`           | Valid coordinates/location, optional ISO date, sensitivity     | Available dates, selected samples, daily summary, score, fetch timestamp |
-| `getRecommendations`   | Weather input plus profile/interests and bounded recent titles | One validated structured recommendation payload                          |
-| `regenerateQuest`      | Same context plus recent titles                                | One validated replacement side quest                                     |
-| `getIntegrationStatus` | None                                                           | Booleans only; never secret values                                       |
+## Caching and limitations
 
-Common controlled failures include missing/rejected credentials, provider throttling or timeout, unavailable dates, malformed provider data, and invalid AI output. The UI keeps provider and AI errors separate.
+- Forecasts are cached for 10 minutes (up to 40 entries); city results and AI recommendations for 30 minutes (up to 60 entries each).
+- Caches are bounded and in-memory per server instance; high-traffic deployment would need shared caching, rate limits and quota monitoring.
+- Forecasts have three-hour granularity; the rolling horizon may contain partial days and does not provide historical or long-range data.
+- The fixed provider timezone offset may not capture daylight-saving transitions.
+- LLM recommendations may vary and are not guaranteed to be factually correct, even with validation.
+- Local storage is device/browser-specific and is not synchronized across devices.
 
-## Outdoor Suitability Score
+## Development note
 
-Each available interval receives:
-
-- Thermal comfort: **40%**; target around 20–24°C feels-like, with asymmetric sensitivity adjustments.
-- Precipitation suitability: **30%**; based on probability, not rainfall amount.
-- Wind suitability: **20%**; comfort declines above 8 km/h.
-- General condition: **10%**.
-
-The daily score averages available samples from 08:00–20:00 local time, or all available samples when that range has none. The best window is the highest-scoring available three-hour sample. Conservative app-defined caps apply to thunderstorms (20), feels-like temperatures at or below −15°C/above 40°C (20), winds at or above 62 km/h or extreme temperatures (25), and winds at or above 40 km/h (45). These are not official warning thresholds.
-
-## Usage examples
-
-1. Select Zagreb on a day with a rainy forecast. The app can produce waterproof layers, indoor plans, and a cozy creative quest.
-2. Select Split on a hypothetical sunny weekend with the Athlete profile to emphasize suitable outdoor training windows and sportswear.
-3. Select a cold destination and “I get cold easily” to lower thermal suitability and shift clothing, activities, and precautions toward warmth.
-
-These scenarios describe intended behavior; actual results always depend on the returned forecast and AI response.
-
-## Caching and limits
-
-- Forecast cache: 10 minutes, 40 entries; one response supports all available dates.
-- City cache: 30 minutes, 60 entries.
-- Recommendation cache: 30 minutes, 60 entries, keyed by location/date/forecast/preferences/context.
-- Caches are bounded, in-memory, per server instance, and disappear on restart.
-- The client disables repeated quest regeneration while a request is active. There is no claim of durable distributed rate limiting; a public high-traffic deployment still needs platform-level abuse and quota controls.
-
-## Known limitations
-
-- The rolling forecast is not five guaranteed complete calendar days; first/final local days can be partial.
-- Three-hour samples do not provide hourly precision or historical/long-range forecasts.
-- The fixed provider offset cannot perfectly represent every daylight-saving transition within the horizon.
-- Forecasts and AI recommendations are uncertain and variable.
-- The score is a comfort indicator, not an official weather or safety rating; no official alerts are fetched.
-- localStorage is device/browser-specific, can be cleared, and does not synchronize across devices.
-- No authentication, database, chatbot, maps, push notifications, Docker, paid APIs, or generated clothing images are included.
-
-## Screenshots
-
-Awaiting final application screenshots. No placeholder or fabricated screenshot links are included.
+Developed with AI-assisted coding using Lovable. The implementation uses real weather and LLM integrations, validated responses, deterministic scoring, local persistence, and automated tests.
