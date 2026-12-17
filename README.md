@@ -25,6 +25,27 @@ Actual recommendations depend on the selected date, available forecast and AI re
 - Interactive weather charts, responsive layout, dark/light themes, and English/Croatian localization.
 - Separate weather and AI error states: the forecast remains available if the LLM integration fails.
 
+## Screenshots
+
+### Welcome screen
+
+![Atmos AI welcome screen with city search and language controls](docs/screenshots/welcome.webp)
+
+### Forecast overview and quest history
+
+![Available forecast days, quest streaks and achievement cards](docs/screenshots/quest-history.webp)
+
+<details>
+<summary>Graceful degradation — forecast and charts during an AI provider rate limit</summary>
+
+These screenshots show a real provider request-limit event. The forecast, deterministic outdoor score and weather charts remain available while AI recommendations display a retry state.
+
+![Zagreb forecast and outdoor suitability score with AI retry message](docs/screenshots/forecast-fallback.webp)
+
+![Three-hour temperature chart and forecast dates while AI recommendations are unavailable](docs/screenshots/charts-fallback.webp)
+
+</details>
+
 ## Technology stack
 
 | Layer | Technology |
