@@ -5,7 +5,7 @@ import type {
   PackingState,
   Preferences,
   QuestHistoryRecord,
-  Recommendations,
+  RecommendationsResult,
   SideQuest,
   WeatherResponse,
 } from "@/lib/atmos";
@@ -33,7 +33,7 @@ import { Button } from "@/components/ui/button";
 interface DashboardProps {
   weather: WeatherResponse;
   preferences: Preferences;
-  recommendations?: Recommendations;
+  recommendations?: RecommendationsResult;
   recommendationsLoading: boolean;
   recommendationsError: string;
   weatherLoading: boolean;
@@ -236,8 +236,20 @@ export function Dashboard(props: DashboardProps) {
       </div>
       <footer className="flex flex-col gap-3 px-2 py-8 text-[11px] leading-5 text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
         <p>
-          {t.dashboard.poweredBy} <span className="mx-1">·</span> {t.dashboard.personalizedBy}{" "}
-          <span className="mx-1">·</span>{" "}
+          {t.dashboard.poweredBy} <span className="mx-1">·</span>{" "}
+          {recommendations && (
+            <>
+              <span data-testid="ai-provider">
+                {interpolate(t.dashboard.personalizedBy, {
+                  provider:
+                    recommendations.provider === "openai"
+                      ? t.dashboard.providerOpenai
+                      : t.dashboard.providerGroq,
+                })}
+              </span>{" "}
+              <span className="mx-1">·</span>{" "}
+            </>
+          )}
           {interpolate(t.dashboard.fetched, {
             time: formatFetchedAt(weather.fetchedAt, language),
           })}

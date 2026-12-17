@@ -64,7 +64,9 @@ const en = {
     plannerUnavailable:
       "Your forecast and chart remain available while the planner is unavailable.",
     poweredBy: "Powered by OpenWeatherMap",
-    personalizedBy: "Personalized by Groq AI",
+    personalizedBy: "Personalized by {provider}",
+    providerGroq: "Groq AI",
+    providerOpenai: "OpenAI (fallback)",
     fetched: "Fetched {time}",
     disclaimer:
       "AI suggestions are practical ideas, not safety advice. Check official local warnings when conditions are hazardous.",
@@ -323,7 +325,9 @@ const hr: Translations = {
     outfitUnavailable: "Preporuke odjeće ponovno će biti dostupne kada se AI servis vrati.",
     plannerUnavailable: "Prognoza i grafikon ostaju dostupni dok planer nije dostupan.",
     poweredBy: "Podaci: OpenWeatherMap",
-    personalizedBy: "Personalizacija: Groq AI",
+    personalizedBy: "Personalizacija: {provider}",
+    providerGroq: "Groq AI",
+    providerOpenai: "OpenAI (rezerva)",
     fetched: "Dohvaćeno u {time}",
     disclaimer:
       "AI prijedlozi su praktične ideje, ne sigurnosni savjeti. Kod opasnih uvjeta provjeri službena lokalna upozorenja.",

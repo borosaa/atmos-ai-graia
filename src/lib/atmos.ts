@@ -184,6 +184,8 @@ export const recommendationsSchema = z.object({
   sideQuest: sideQuestSchema,
 });
 export type Recommendations = z.infer<typeof recommendationsSchema>;
+export type AiProvider = "groq" | "openai";
+export type RecommendationsResult = Recommendations & { provider: AiProvider };
 
 export const acceptedQuestSchema = z.object({
   quest: sideQuestSchema,

@@ -35,7 +35,7 @@ use the editor.
 
 - Keep provider calls and credentials in `src/lib/weather.server.ts`; `src/lib/atmos.functions.ts` only declares validated server functions, because the user chose integrated TanStack server logic over a separate Express process.
 - Keep forecast/date/score calculations in `src/lib/weather.ts` and quest calculations in `src/lib/quest.ts` as pure tested functions; AI never owns numerical or calendar decisions.
-- Use only OpenWeatherMap and Groq externally. Do not add a database, accounts, chatbot, Docker, maps, paid APIs, or server-backed personal data.
+- Use only OpenWeatherMap and Groq externally, plus OpenAI strictly as an optional fallback behind `requestAiJson` (Groq stays primary because the assignment requires it; OpenAI runs only on Groq 429/5xx/network failure, within an hourly budget). Do not add a database, accounts, chatbot, Docker, maps, other paid APIs, or server-backed personal data.
 - Personal persistence uses versioned `atmos:v1` localStorage keys through `src/lib/storage.ts`; accepted quests and completed history must remain separate from AI caches.
 - Initial recommendations use one Groq request; only explicit Surprise Me regeneration may request a standalone replacement quest.
 - Centralize UI translations and language state in `src/lib/i18n.tsx`; English is the default, while weather and Groq requests and their caches must include the selected language so localized content never mixes.

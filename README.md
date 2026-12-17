@@ -23,6 +23,7 @@ Actual recommendations depend on the selected date, available forecast and AI re
 - Personalized Daily Side Quests with local history, completion streaks, and milestones.
 - Deterministic Outdoor Suitability Score (0–100) and the best available outdoor interval.
 - Interactive weather charts, responsive layout, dark/light themes, and English/Croatian localization.
+- Optional OpenAI fallback: Groq stays the primary LLM, and OpenAI takes over only when Groq is rate limited or unavailable.
 - Separate weather and AI error states: the forecast remains available if the LLM integration fails.
 
 ## Screenshots
@@ -53,7 +54,7 @@ These screenshots show a real provider request-limit event. The forecast, determ
 | Frontend | React 19, TypeScript, Tailwind CSS v4, shadcn/ui, Recharts |
 | Backend | TypeScript server functions with TanStack Start |
 | Weather data | OpenWeatherMap geocoding and forecast APIs |
-| LLM | Groq Chat Completions API (configurable model) |
+| LLM | Groq Chat Completions API (primary, configurable model); optional OpenAI fallback |
 | Validation | Zod |
 | Client state and persistence | TanStack Query, browser localStorage |
 | Tooling and CI | Bun, Vite, Vitest, ESLint, GitHub Actions |
@@ -73,6 +74,9 @@ TanStack Start server functions (validated inputs)
                     |                              |
                     |                              v
                     +-- Groq API <-- forecast + preferences + system prompt
+                    |      |
+                    |      +-- on 429 / 5xx / network error or timeout
+                    |             --> OpenAI API (optional fallback, same prompt)
                     |
                     v
 Validated recommendations --> React dashboard
@@ -82,7 +86,16 @@ Browser localStorage --> preferences, language, theme, packing and quests
 
 The backend fetches and normalizes weather data, applies timezone and date logic, and calculates the outdoor score. It then supplies relevant forecast samples and user preferences to the Groq model as structured context. The LLM returns a JSON object; Zod and additional interval rules validate the result before it reaches the frontend. A validation failure can trigger one retry. Surprise Me generates a replacement quest separately, without regenerating the entire dashboard.
 
-API credentials stay on the server. Preferences and quest progress are stored in the user's browser; relevant preferences and weather context are sent to Groq when generating recommendations. There is no account system or database.
+### Optional OpenAI fallback
+
+Groq is always called first. OpenAI is used only when Groq returns HTTP 429, a 5xx error, or cannot be reached (network error or timeout), and only when `OPENAI_API_KEY` is configured. A successful Groq response never triggers an OpenAI call. Both providers receive the same system prompt, weather context and preferences, and their output passes the same Zod schemas and interval rules, so every AI feature (briefing, outfit, planner, packing, precautions, Daily Side Quest and Surprise Me) works with either one, in English and Croatian.
+
+- **No wasted retries:** after a Groq 429 the server stops calling Groq for the duration of its `Retry-After` header (60 seconds if absent, capped at 15 minutes) and goes straight to the fallback.
+- **Cost guard:** at most `OPENAI_FALLBACK_MAX_PER_HOUR` fallback requests per hour (default 20; `0` disables the fallback). The counter is in-memory per server instance, so it is a conservative guard rather than a distributed limit.
+- **Transparency:** the server logs which provider handled each request (never keys or content), and the dashboard footer shows whether recommendations came from Groq or OpenAI.
+- **Graceful failure:** if both providers fail, or the fallback is not configured, the forecast, charts and outdoor score remain available and the AI sections show a retry state.
+
+API credentials stay on the server. Preferences and quest progress are stored in the user's browser; relevant preferences and weather context are sent to Groq (or to OpenAI when the fallback runs) when generating recommendations. There is no account system or database.
 
 ### Key source files
 
@@ -90,7 +103,7 @@ API credentials stay on the server. Preferences and quest progress are stored in
 | --- | --- |
 | `src/routes/index.tsx` | Dashboard state, requests, and user interactions |
 | `src/lib/atmos.functions.ts` | Validated server functions |
-| `src/lib/weather.server.ts` | OpenWeatherMap and Groq integration, prompts, validation, caching |
+| `src/lib/weather.server.ts` | OpenWeatherMap and Groq integration, OpenAI fallback, prompts, validation, caching |
 | `src/lib/weather.ts` | Forecast normalization, date handling, and outdoor scoring |
 | `src/lib/atmos.ts` | Data types and Zod schemas |
 | `src/lib/storage.ts` | Browser storage |
@@ -117,6 +130,7 @@ The daily score averages available samples from 08:00–20:00 local time, or all
 - A current Node.js LTS release and [Bun](https://bun.sh/) 1.x.
 - An [OpenWeatherMap API key](https://openweathermap.org/api) with geocoding and five-day/three-hour forecast access.
 - A [Groq API key](https://console.groq.com/) and an available JSON-capable model.
+- Optional: an [OpenAI API key](https://platform.openai.com/api-keys) for the fallback. OpenAI usage is billed by OpenAI.
 
 The application is designed to work with the providers' free tiers, subject to current quotas and model availability.
 
@@ -139,6 +153,14 @@ GROQ_API_KEY=
 GROQ_MODEL=openai/gpt-oss-120b
 ```
 
+To enable the optional fallback, also set:
+
+```env
+OPENAI_API_KEY=
+OPENAI_MODEL=gpt-4.1-mini
+OPENAI_FALLBACK_MAX_PER_HOUR=20
+```
+
 Never commit real credentials. Use the model available to your Groq account if the default model is not supported.
 
 ### Run
@@ -158,7 +180,7 @@ bun run build
 bun run preview
 ```
 
-The unit tests cover forecast normalization, destination-local dates, score calculations, quest rules, cache behavior, schemas, storage and routing. They do not require live providers or API quota. [GitHub Actions](https://github.com/borosaa/atmos-ai-graia/actions) runs lint, tests and a production build on pushes and pull requests.
+The unit tests cover the Groq-to-OpenAI fallback (with mocked provider responses), forecast normalization, destination-local dates, score calculations, quest rules, cache behavior, schemas, storage and routing. They do not require live providers or API quota. [GitHub Actions](https://github.com/borosaa/atmos-ai-graia/actions) runs lint, tests and a production build on pushes and pull requests.
 
 ## Server functions
 
